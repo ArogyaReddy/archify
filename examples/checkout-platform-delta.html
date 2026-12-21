@@ -12236,6 +12236,7 @@ leaseTimer=setInterval(()=&gt;{
 if(!ownKey||unloading){stopLeaseTimer();return;}
 try{
 if(localStorage.getItem(ownKey)!==null)localStorage.setItem(leaseKey(ownKey),String(Date.now()));
+else if(hasEdits(patch()))saveDraft(patch());
 else releaseLease();
 }catch(_){stopLeaseTimer();}
 },DRAFT_LEASE_HEARTBEAT_MS);
@@ -12251,10 +12252,10 @@ releaseLease();
 });
 window.addEventListener(&#39;pageshow&#39;,()=&gt;{
 unloading=false;
-if(ownKey&amp;&amp;hasEdits(patch()))touchLease();
+if(ownKey&amp;&amp;hasEdits(patch()))saveDraft(patch());
 });
 const refresh=()=&gt;{
-if(!document.hidden&amp;&amp;!unloading&amp;&amp;ownKey&amp;&amp;hasEdits(patch()))touchLease();
+if(!document.hidden&amp;&amp;!unloading&amp;&amp;ownKey&amp;&amp;hasEdits(patch()))saveDraft(patch());
 };
 document.addEventListener(&#39;visibilitychange&#39;,refresh);
 window.addEventListener(&#39;focus&#39;,refresh);
@@ -25734,6 +25735,7 @@ leaseTimer=setInterval(()=&gt;{
 if(!ownKey||unloading){stopLeaseTimer();return;}
 try{
 if(localStorage.getItem(ownKey)!==null)localStorage.setItem(leaseKey(ownKey),String(Date.now()));
+else if(hasEdits(patch()))saveDraft(patch());
 else releaseLease();
 }catch(_){stopLeaseTimer();}
 },DRAFT_LEASE_HEARTBEAT_MS);
@@ -25749,10 +25751,10 @@ releaseLease();
 });
 window.addEventListener(&#39;pageshow&#39;,()=&gt;{
 unloading=false;
-if(ownKey&amp;&amp;hasEdits(patch()))touchLease();
+if(ownKey&amp;&amp;hasEdits(patch()))saveDraft(patch());
 });
 const refresh=()=&gt;{
-if(!document.hidden&amp;&amp;!unloading&amp;&amp;ownKey&amp;&amp;hasEdits(patch()))touchLease();
+if(!document.hidden&amp;&amp;!unloading&amp;&amp;ownKey&amp;&amp;hasEdits(patch()))saveDraft(patch());
 };
 document.addEventListener(&#39;visibilitychange&#39;,refresh);
 window.addEventListener(&#39;focus&#39;,refresh);

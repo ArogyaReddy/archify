@@ -12466,6 +12466,7 @@ leaseTimer=setInterval(()=>{
 if(!ownKey||unloading){stopLeaseTimer();return;}
 try{
 if(localStorage.getItem(ownKey)!==null)localStorage.setItem(leaseKey(ownKey),String(Date.now()));
+else if(hasEdits(patch()))saveDraft(patch());
 else releaseLease();
 }catch(_){stopLeaseTimer();}
 },DRAFT_LEASE_HEARTBEAT_MS);
@@ -12481,10 +12482,10 @@ releaseLease();
 });
 window.addEventListener('pageshow',()=>{
 unloading=false;
-if(ownKey&&hasEdits(patch()))touchLease();
+if(ownKey&&hasEdits(patch()))saveDraft(patch());
 });
 const refresh=()=>{
-if(!document.hidden&&!unloading&&ownKey&&hasEdits(patch()))touchLease();
+if(!document.hidden&&!unloading&&ownKey&&hasEdits(patch()))saveDraft(patch());
 };
 document.addEventListener('visibilitychange',refresh);
 window.addEventListener('focus',refresh);

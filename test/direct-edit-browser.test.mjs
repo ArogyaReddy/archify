@@ -594,6 +594,22 @@ test('offline direct editing keeps the camera, history, patch and exports in syn
       assert.deepEqual(await run('Archify.directEdit.patch().nodes', sessionB), { api: { dx: 10, dy: 0 } });
       await run("document.getElementById('edit-reset').click()", sessionB);
       assert.equal(await run(`localStorage.getItem(${JSON.stringify(liveKey)})`), liveRaw, 'restoring and resetting in Tab B must not delete live Tab A draft');
+
+      // If Tab A sleeps past the lease TTL (even after exiting Edit with edits intact)
+      // and Tab B discards the stale slot, waking Tab A rewrites its draft and lease.
+      assert.equal(await run('Archify.directEdit.exit()'), false);
+      await run(`localStorage.setItem('archify:direct-edit:lease:' + ${JSON.stringify(liveKey)}, String(Date.now() - 120000)); void 0`);
+      loaded = browser.cdp.waitFor('Page.loadEventFired', sessionB);
+      await browser.cdp.send('Page.navigate', { url: pathToFileURL(file).href }, sessionB);
+      await loaded;
+      assert.equal(await run('Archify.directEdit.enter()', sessionB), true);
+      await run("document.getElementById('edit-discard').click()", sessionB);
+      assert.equal(await run(`localStorage.getItem(${JSON.stringify(liveKey)})`), null, 'stale draft removed while Tab A was frozen');
+      await run(`window.dispatchEvent(new Event('focus')); void 0`);
+      assert.equal(await run(`localStorage.getItem(${JSON.stringify(liveKey)})`), liveRaw, 'resuming Tab A rewrites its in-memory draft');
+      assert.ok(await run(`Date.now() - Number(localStorage.getItem('archify:direct-edit:lease:' + ${JSON.stringify(liveKey)})) < 5000`), 'resuming Tab A renews its lease');
+      await run(`localStorage.removeItem(${JSON.stringify(liveKey)}); localStorage.removeItem('archify:direct-edit:lease:' + ${JSON.stringify(liveKey)}); window.dispatchEvent(new Event('pageshow')); void 0`);
+      assert.equal(await run(`localStorage.getItem(${JSON.stringify(liveKey)})`), liveRaw, 'pageshow also restores an edited tab draft');
     } finally {
       await browser.cdp.send('Target.closeTarget', { targetId: tabB });
     }
@@ -619,6 +635,8 @@ test('offline direct editing keeps the camera, history, patch and exports in syn
     await click('#edit-discard');
     assert.equal(await run(`localStorage.getItem(${JSON.stringify(staleKey)})`), null, 'expired draft is removed on discard');
     assert.equal(await run(`localStorage.getItem(${JSON.stringify(staleLease)})`), null, 'expired lease is cleaned up with its draft');
+    await run(`window.dispatchEvent(new Event('focus')); window.dispatchEvent(new Event('pageshow')); void 0`);
+    assert.deepEqual(await run(`Object.keys(localStorage).filter(k => k.startsWith('archify:direct-edit:'))`), [], 'a clean tab writes neither draft nor lease on resume');
   });
   await t.test('a new edge label and a solid override stay attached through sketch repaint and reset', async () => {
     await run("Archify.preset.apply('sketch'); Archify.layoutStability.whenStable()");
